@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Xử lý TXT</title>
+<style>
+    body {
+        font-family: Arial;
+        padding: 20px;
+        background: #111;
+        color: #fff;
+    }
+
+    .box {
+        margin-bottom: 15px;
+    }
+
+    input, button {
+        padding: 10px;
+        width: 100%;
+        border-radius: 8px;
+        border: none;
+        margin-top: 5px;
+    }
+
+    button {
+        background: #00c853;
+        color: white;
+        font-weight: bold;
+    }
+
+    .progress-container {
+        margin-top: 20px;
+        background: #333;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        height: 25px;
+        width: 0%;
+        background: #00e676;
+        text-align: center;
+        line-height: 25px;
+    }
+
+    .icon {
+        font-size: 40px;
+        text-align: center;
+        margin-top: 10px;
+    }
+</style>
+</head>
+
+<body>
+
+<h2>📄 Tool xử lý TXT</h2>
+
+<div class="box">
+    <label>📂 Chọn file TXT (từ SD):</label>
+    <input type="file" id="fileInput" accept=".txt">
+</div>
+
+<div class="box">
+    <label>📝 Tên file output:</label>
+    <input type="text" id="fileName" placeholder="vd: ketqua.txt">
+</div>
+
+<button onclick="processFile()">🚀 Bắt đầu xử lý</button>
+
+<div class="icon" id="icon">⏳</div>
+
+<div class="progress-container">
+    <div class="progress-bar" id="progress">0%</div>
+</div>
+
+<script>
+function processFile() {
+    const file = document.getElementById('fileInput').files[0];
+    const fileName = document.getElementById('fileName').value || "output.txt";
+
+    if (!file) {
+        alert("Chọn file trước!");
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        let text = e.target.result;
+
+        // Giả lập xử lý (bạn thay logic ở đây)
+        let lines = text.split("\n");
+        let result = [];
+
+        let total = lines.length;
+        let processed = 0;
+
+        function processChunk() {
+            let chunkSize = 100;
+
+            for (let i = 0; i < chunkSize && processed < total; i++) {
+
+    let line = lines[processed];
+    let nextLine = lines[processed + 1] || "";
+
+    // ===== 1. GỘP TIÊU ĐỀ =====
+    if (/^Chương\s*\d+/i.test(line.trim()) && nextLine.trim().startsWith(":")) {
+        line = line.trim() + " " + nextLine.trim();
+        processed++; // bỏ dòng sau
+    }
+
+    // ===== 2. CHUẨN HÓA =====
+    if (/^Chương\s*\d+/i.test(line.trim())) {
+
+        line = line.replace(/\.+$/, "");
+        line = line.replace(/Chương\s*0+(\d+)/i, "Chương $1");
+        line = line.replace(/\s*:\s*/, ": ");
+        line = line.replace(/\s+/g, " ").trim();
+
+        let parts = line.split(":");
+        if (parts.length > 1) {
+            let title = parts[1].trim();
+            title = title.charAt(0).toUpperCase() + title.slice(1);
+            line = parts[0] + ": " + title;
+        }
+    }
+
+ // Nếu là tiêu đề chương
+if (/^Chương\s*\d+/i.test(line.trim())) {
+    result.push(line);
+    result.push(""); // 👈 thêm dòng trống sau tiêu đề
+} 
+// Nếu là câu kết thúc đoạn
+else if (/[.!?]$/.test(line.trim())) {
+    result.push(line);
+    result.push(""); // 👈 tách đoạn
+}
+else {
+    result.push(line);
+}
+
+processed++;
+}
+
+            let percent = Math.floor((processed / total) * 100);
+            updateProgress(percent);
+
+            if (processed < total) {
+                setTimeout(processChunk, 10);
+            } else {
+                finish(result.join("\n"), fileName);
+            }
+        }
+
+        processChunk();
+    };
+
+    reader.readAsText(file);
+}
+
+function updateProgress(percent) {
+    const bar = document.getElementById("progress");
+    bar.style.width = percent + "%";
+    bar.innerText = percent + "%";
+
+    const icon = document.getElementById("icon");
+
+    if (percent < 100) {
+        icon.innerText = "⚙️";
+    } else {
+        icon.innerText = "✅";
+    }
+}
+
+function finish(content, fileName) {
+    const blob = new Blob([content], { type: "text/plain" });
+    const a = document.createElement("a");
+
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
+}
+</script>
+
+</body>
+</html>
